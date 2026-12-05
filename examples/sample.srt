@@ -1,0 +1,15 @@
+1
+00:00:05,000 --> 00:00:07,500
+Wait — who are you?
+
+2
+00:00:08,000 --> 00:00:10,500
+You shouldn't be here.
+
+3
+00:05:00,000 --> 00:05:03,000
+This town ain't big enough for both of us.
+
+4
+00:09:58,000 --> 00:10:01,000
+Then I guess I'll be leaving.
