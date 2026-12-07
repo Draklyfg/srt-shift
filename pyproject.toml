@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "srt-shift"
-version = "0.1.0"
+version = "0.1.1"
 description = "Fix out-of-sync SRT subtitles: shift every cue by an offset, or stretch the timeline to undo drift."
 readme = "README.md"
 requires-python = ">=3.11"
