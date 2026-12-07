@@ -6,6 +6,26 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-07
+
+### Fixed
+
+- Timing lines whose minutes or seconds are 60 or more (e.g.
+  `00:00:90,000`) were silently reinterpreted — 90 seconds was
+  rewritten as `00:01:30,000` even by a zero offset. They are now
+  treated as malformed: reported by line number and left unchanged
+  (and `--strict` fails on them, as with other malformed lines).
+  Anchor timestamps given on the command line are rejected the same
+  way instead of being quietly normalised.
+- A timing-shaped pattern inside a line of text — dialogue quoting a
+  time range, for example — was rewritten as if it were a cue timing
+  line. Only timestamps at the start of a line (after optional
+  whitespace) are treated as cue timings now; anything else is cue
+  text and passes through untouched.
+- Timestamps with more than three hour digits (which
+  `format_timestamp` itself can produce past 999 hours) parse back
+  again, so formatting and parsing round-trip at any hour count.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
