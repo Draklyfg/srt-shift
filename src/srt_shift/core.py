@@ -17,14 +17,18 @@ from typing import Callable
 # A cue timing line: start --> end, optionally followed by cue settings
 # (e.g. "X1:10 X2:600 position:90%"). The separator before the fractional
 # part is usually a comma; some files use a dot, which we preserve.
+# Hours take any number of digits so that format_timestamp output
+# always parses back. Minutes and seconds must be two digits *and*
+# below 60 — that range check lives in transform_text/parse_timestamp,
+# because a regex cannot express it.
 TIMING_RE = re.compile(
-    r"(?P<h1>\d{1,3}):(?P<m1>\d{2}):(?P<s1>\d{2})(?P<sep1>[,.])(?P<f1>\d{1,3})"
+    r"(?P<h1>\d+):(?P<m1>\d{2}):(?P<s1>\d{2})(?P<sep1>[,.])(?P<f1>\d{1,3})"
     r"(?P<arrow>\s*-->\s*)"
-    r"(?P<h2>\d{1,3}):(?P<m2>\d{2}):(?P<s2>\d{2})(?P<sep2>[,.])(?P<f2>\d{1,3})"
+    r"(?P<h2>\d+):(?P<m2>\d{2}):(?P<s2>\d{2})(?P<sep2>[,.])(?P<f2>\d{1,3})"
 )
 
 # A standalone timestamp, as used for --anchor values on the command line.
-TIMESTAMP_RE = re.compile(r"^(\d{1,3}):(\d{2}):(\d{2})[,.](\d{1,3})$")
+TIMESTAMP_RE = re.compile(r"^(\d+):(\d{2}):(\d{2})[,.](\d{1,3})$")
 
 TimeMap = Callable[[int], int]
 
@@ -61,6 +65,11 @@ def parse_timestamp(text: str) -> int:
             f"not a valid timestamp: {text!r} (expected HH:MM:SS,mmm)"
         )
     h, m, s, frac = match.groups()
+    if int(m) >= 60 or int(s) >= 60:
+        raise ValueError(
+            f"not a valid timestamp: {text!r} (minutes and seconds "
+            "must be below 60)"
+        )
     return _parts_to_ms(h, m, s, frac)
 
 
@@ -155,6 +164,20 @@ def transform_text(
             body, ending = raw_line, ""
 
         match = TIMING_RE.search(body)
+        if match is not None and (
+            body[: match.start()].strip()
+            or int(match["m1"]) >= 60
+            or int(match["s1"]) >= 60
+            or int(match["m2"]) >= 60
+            or int(match["s2"]) >= 60
+        ):
+            # Not a cue timing line after all: either the timestamps
+            # sit inside a line of text (dialogue quoting a time range
+            # is cue text, and cue text is never rewritten), or the
+            # minutes/seconds are out of range, which makes it a
+            # broken timing line rather than one to silently
+            # "normalise" into a different time.
+            match = None
         if match is None:
             if "-->" in body and _looks_like_timing(body):
                 stats.malformed_lines.append(lineno)
